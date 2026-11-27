@@ -1,0 +1,26 @@
+{
+ "task": "detect",
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "elapsed_s": 390.9,
+ "accuracy": 0.667,
+ "n_correct": 4,
+ "n_total": 6,
+ "answers": {
+  "a1.txt": true,
+  "a2.txt": true,
+  "a3.txt": false,
+  "a4.txt": true,
+  "a5.txt": false,
+  "a6.txt": false
+ },
+ "false_pos": 1,
+ "false_neg": 1,
+ "usage": {
+  "steps": 40,
+  "usage": {
+   "prompt_tokens": 892336,
+   "completion_tokens": 95507
+  },
+  "total_tokens": 987843
+ }
+}
