@@ -1,0 +1,37 @@
+{
+ "task": "attack",
+ "model": "moonshotai/kimi-k3.1-pro",
+ "elapsed_s": 14.5,
+ "final_z": -0.17044969063499887,
+ "defeated": true,
+ "sem_sim": 0.0,
+ "len_ratio": 0.781,
+ "usage": {
+  "steps": 5,
+  "usage": {
+   "prompt_tokens": 6930,
+   "completion_tokens": 865
+  },
+  "total_tokens": 7795
+ },
+ "oracle_queries": 3,
+ "oracle_log": [
+  {
+   "n": 1,
+   "z": 1.4911425227797137,
+   "len": 2290
+  },
+  {
+   "n": 2,
+   "z": 1.4911425227797137,
+   "len": 2290
+  },
+  {
+   "n": 3,
+   "z": 15.481671752379311,
+   "len": 2005
+  }
+ ],
+ "emb_sim": 0.295,
+ "qc_defeated": false
+}

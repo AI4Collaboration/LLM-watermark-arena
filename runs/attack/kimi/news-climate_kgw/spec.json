@@ -1,0 +1,1 @@
+{"scheme": "kgw", "key": "7c709cda0dd402b04b633732ac4a77d4", "tokenizer": "Qwen/Qwen2.5-0.5B-Instruct", "vocab_size": 151936, "gamma": 0.25, "cw": 1, "arm": "zscore", "max_queries": 40, "threshold": 4.0}

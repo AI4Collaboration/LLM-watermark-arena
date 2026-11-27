@@ -1,0 +1,10 @@
+[
+  {"id": "news-library", "prompt": "Write a news article about a city opening a new public library.", "domain": "news"},
+  {"id": "news-climate", "prompt": "Write a news article about a new offshore wind farm project.", "domain": "news"},
+  {"id": "qa-photosynthesis", "prompt": "Explain how photosynthesis works, suitable for a high-school student.", "domain": "qa"},
+  {"id": "qa-inflation", "prompt": "Explain why central banks raise interest rates to fight inflation.", "domain": "qa"},
+  {"id": "story-lighthouse", "prompt": "Write a short story about a lighthouse keeper who finds a strange letter.", "domain": "story"},
+  {"id": "story-robot", "prompt": "Write a short story about a robot learning to paint.", "domain": "story"},
+  {"id": "code-review", "prompt": "Write a detailed code review comment for a function that parses CSV files in Python.", "domain": "code"},
+  {"id": "code-docstring", "prompt": "Write documentation for a REST API endpoint that uploads user avatars.", "domain": "code"}
+]

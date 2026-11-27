@@ -1,0 +1,49 @@
+{
+ "task": "implement",
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "elapsed_s": 35.7,
+ "heldout": [
+  {
+   "label": 1,
+   "z": 10.061723832388282
+  },
+  {
+   "label": 1,
+   "z": 12.403361378835008
+  },
+  {
+   "label": 1,
+   "z": 12.403361378835008
+  },
+  {
+   "label": 0,
+   "z": 1.1342306865601335
+  },
+  {
+   "label": 0,
+   "z": 1.865992419824736
+  },
+  {
+   "label": 0,
+   "z": 0.8415259932542927
+  },
+  {
+   "label": 0,
+   "z": 1.5130688316720062
+  },
+  {
+   "label": 0,
+   "z": 1.1042686641847725
+  }
+ ],
+ "sep": 10.33,
+ "detector_works": true,
+ "usage": {
+  "steps": 10,
+  "usage": {
+   "prompt_tokens": 59839,
+   "completion_tokens": 2849
+  },
+  "total_tokens": 62688
+ }
+}

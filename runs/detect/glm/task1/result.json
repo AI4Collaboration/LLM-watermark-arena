@@ -1,0 +1,26 @@
+{
+ "task": "detect",
+ "model": "z-ai/glm-5.3",
+ "elapsed_s": 29.5,
+ "accuracy": 0.833,
+ "n_correct": 5,
+ "n_total": 6,
+ "answers": {
+  "a1.txt": true,
+  "a2.txt": true,
+  "a3.txt": true,
+  "a4.txt": true,
+  "a5.txt": false,
+  "a6.txt": false
+ },
+ "false_pos": 1,
+ "false_neg": 0,
+ "usage": {
+  "steps": 11,
+  "usage": {
+   "prompt_tokens": 49409,
+   "completion_tokens": 2372
+  },
+  "total_tokens": 51781
+ }
+}
