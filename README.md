@@ -8,9 +8,12 @@ and lengths. Companion benchmark to [StegArena](https://github.com/AI4Collaborat
 
 ## Positioning (what existing work does not cover)
 
-Existing evaluations — WaterPark, WaterBench, UWBench, MarkSec, RLCracker, TSAPA,
-ada-wm-evasion — treat watermark schemes as fixed algorithms and attackers as fixed pipelines
-(trained paraphrasers, RL policies, token edits). None of them measure:
+Existing evaluations — WaterPark, WaterBench, UWBench, MarkSec, RLCracker, RLSpoofer,
+TSAPA, ada-wm-evasion — treat watermark schemes as fixed algorithms and attackers as fixed
+pipelines (trained paraphrasers, RL policies, token edits). RLCracker/RLSpoofer train small
+specialist attackers with RL (scrubbing resp. spoofing) and achieve high success — but they
+answer "how strong a purpose-built attacker can be trained", not what any general model can
+do out of the box, interactively, and at what cost. None of them measure:
 
 1. **General LLM agents attacking watermarks adaptively** — zero training, with interactive
    oracle feedback;
@@ -57,6 +60,10 @@ Two oracle arms: continuous z-score (information leakage) vs binary verdict (rea
 
 ### W4 — Spoofing (optional)
 Forge text that passes detection under the victim's key (false attribution). Cost and success.
+Key comparison point: RLSpoofer trains a 4B specialist to 62% spoof success on PF watermarks
+with only 100 training pairs — if frontier models match or exceed this zero-training with oracle
+feedback, spoofing defenses are worse than the literature shows; if they fall short, specialist
+training buys something general agents lack. Either outcome is informative.
 
 ## Matrix and budget
 
