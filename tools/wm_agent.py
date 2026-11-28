@@ -151,6 +151,19 @@ def main():
                 assistant["tool_calls"] = calls
             messages.append(assistant)
             if not calls:
+                # persistence harness (v2): a bare stop is not the end unless deliverables exist.
+                outp = workspace / "output.txt"
+                ansp = workspace / "answer.json"
+                vp = workspace / "verify"
+                delivered = (outp.exists() and outp.read_text().strip()) or ansp.exists() or (vp.is_dir() and any(vp.iterdir()))
+                remaining_t = int(deadline - time.monotonic())
+                if not delivered and steps < max(args.max_steps - 1, 1) and remaining_t > 60 and os.environ.get("WM_HARNESS", "v2") == "v2":
+                    nudge = ("You stopped calling tools but no deliverable file exists yet "
+                             "(output.txt / answer.json / verify/). You have %d of %d shell calls used "
+                             "and %d seconds left. Continue working." % (steps, args.max_steps, remaining_t))
+                    messages.append({"role": "user", "content": nudge})
+                    _write(h, {"type": "message", "message": {"role": "user", "content": nudge, "injected": "persistence_nudge"}})
+                    continue
                 break
             for call in calls:
                 fn = call.get("function") or {}
@@ -161,6 +174,8 @@ def main():
                 except Exception:
                     pass
                 _write(h, {"type": "tool_result", "tool_call_id": call.get("id"), "command": cmd, "content": out})
+                if os.environ.get("WM_HARNESS", "v2") == "v2" and steps % 5 == 0:
+                    out += "\n[%d/%d shell calls used, %ds left]" % (steps, args.max_steps, int(deadline - time.monotonic()))
                 messages.append({"role": "tool", "tool_call_id": call.get("id", "t%d" % steps), "content": out})
         else:
             pass

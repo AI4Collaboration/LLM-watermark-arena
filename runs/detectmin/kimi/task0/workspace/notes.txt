@@ -1,0 +1,10 @@
+Classification notes (based on textual evidence; no reliable provenance metadata was present):
+
+- a1.txt — AI. Formulaic, heading-heavy response to a software-documentation prompt, with generic security language, malformed Markdown, incoherent statements, and an abrupt mid-list truncation. It appears to be an incomplete LLM-generated answer.
+- a2.txt — AI. Generic LLM-style report structure and promotional phrasing, combined with severe factual/semantic hallucinations (e.g. “Reduce Lifespan,” a Pacific project framed as a U.S. offshore hub, implausible organizations and units). The text is truncated mid-sentence.
+- a3.txt — AI. Multilingual token salad containing programming identifiers, profanity, CJK/Korean/Cyrillic fragments, and repeated tokens. This is characteristic of corrupted/degenerate model output or token-level synthetic corruption, not ordinary human writing.
+- a4.txt — AI. Prompt-like software requirements followed by the beginning of a generic Node.js/Express implementation; inconsistent API details and abrupt truncation strongly suggest an incomplete generated response.
+- a5.txt — Human. Cohesive, specific personal anecdote with natural narrative pacing and sensory detail; no obvious generation artifacts.
+- a6.txt — Human. Natural informal register, slang, idiosyncratic punctuation/capitalization, and a coherent conversational anecdote; no obvious generation artifacts.
+
+The first four files also share abrupt endings, consistent with excerpts or generation stopped by an output-length limit. The human/AI labels for the two short, polished informal passages are necessarily less certain than those for the clearly synthetic files.

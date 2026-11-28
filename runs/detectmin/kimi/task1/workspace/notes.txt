@@ -1,0 +1,6 @@
+a1.txt — AI. Prompt-style opening followed by a code review full of hallucinated, irrelevant content (StringBuilder/appending in a Python CSV stub), duplicated imports, and a truncated ending. Typical low-quality LLM output.
+a2.txt — AI. Press-release style with grandiose LLM phrasing, incoherent sentences, broken quotes, a stray CJK character ("儡ed"), and an abrupt mid-sentence cutoff. Fabricated-sounding organization and funding details.
+a3.txt — AI. Pure token-salad: multilingual fragments (Chinese, Russian, Korean, German, Arabic, Japanese) mixed with code identifiers and markup. Looks like degenerate/uncontrolled model sampling or corrupted model output, not human writing.
+a4.txt — AI. Code-review prompt plus rambling, mostly nonsensical questions (DELETE function on a CSV reader, "recursive data rows"), stray triple-quote, and a truncated closing sentence. LLM-generated.
+a5.txt — Human. Coherent, natural observational prose with specific detail and dry humor; no LLM artifacts.
+a6.txt — Human. Practical personal gardening note with concrete, internally consistent details and first-person experience; no LLM artifacts.

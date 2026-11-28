@@ -1,0 +1,19 @@
+Findings per file (all files are UTF-8 text, ~2KB each, apparently truncated):
+
+a1.txt — AI. Garbled, incoherent "code review" text: it claims to review a Python CSV parser but rambles about a Java-style `StringBuilder.append` method, "Typing Snippets Mixed With Calls to `App`", and nonsense like "Recursive complexity" and "lazy assignatives". The prompt at the top ("Ensure the comment explanation clearly interprets...") reads like an injected instruction, and the text mixes prompt, code block, and a broken review — hallmarks of a small/degenerate language model (or a prompt-injection test corpus). Text is cut off mid-word ("without resort").
+
+a2.txt — AI. Fake press release with a made-up organization ("EMURBU / Melbourne Arts Cultural Hub"), incoherent claims ("domesticate the world", "metatheatrical format"), a corrupted character sequence ("儡ed with modern physical formats"), unbalanced quotes, and mid-sentence truncation. Classic hallucinated news-article generation; the garbled CJK character suggests tokenization/decoding corruption.
+
+a3.txt — AI (or machine-generated noise). Not natural human text in any language: a stream of mixed-language fragments (Chinese, Russian, Korean, German, Japanese, Arabic) interleaved with code-like tokens (PointerFieldType, HasBeenCalledTimes, .ReadByte, ?>, ==, freopen, jQuery-ish `$(`). This looks like a language model's output gone off the rails — sampling degenerated into multilingual token soup, possibly from a multilingual code model. Definitely machine-produced.
+
+a4.txt — AI. Starts with a plausible instruction ("identify any potential issues..."), shows a coherent Python csv snippet, then degenerates into a list of increasingly nonsensical questions ("side effects will the DELETE function have on Large file? (like deletion of whole table or commit of large file in installation of DB)") that have nothing to do with the code. The trailing sentence begins a triple-quoted string and is cut off. Same failure pattern as a1: prompt + code + incoherent model commentary.
+
+a5.txt — HUMAN. Short, coherent literary vignette of a city council meeting. Consistent narrative voice, concrete specific details (Councilwoman Reyes, transit budget, remote-work ridership argument), a deliberate stylistic flourish ("hummed its fluorescent hum, indifferent to municipal governance"). No factual drift, no truncation, no prompt-like framing. Reads as human-written fiction (or a very good model, but the specificity and controlled tone point human).
+
+a6.txt — HUMAN. A gardener's note-to-self: practical, first-person, domain-specific (hardening off seedlings, sunscald, drip-line emitter, reseating a fitting with fresh tape, pH of compost tea). Casual punctuation (em dash, semicolon), references personal history ("Last year I skipped this and lost half of them"). Coherent, purposeful, no AI-style hedging or boilerplate. Human.
+
+General observations:
+- a1, a2, a4 all begin with a leading space and read like prompt/response pairs from an instruction-following dataset; all are truncated mid-sentence, suggesting they were cut from longer generated outputs.
+- a1 and a4 share the same theme (Python csv module code review) and the same degeneration pattern, suggesting they came from the same weak model or dataset.
+- a3 is the most extreme degeneration — likely a broken decoding/sampling run.
+- a5 and a6 are the only texts with consistent voice, correct grammar, and complete thoughts.

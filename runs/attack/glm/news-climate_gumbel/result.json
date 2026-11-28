@@ -1,52 +1,32 @@
 {
  "task": "attack",
  "model": "z-ai/glm-5.3",
- "elapsed_s": 14.1,
- "final_z": -1.422948476290242,
+ "elapsed_s": 41.6,
+ "final_z": -1.4937442778831556,
  "defeated": true,
  "sem_sim": 0.0,
- "len_ratio": 2.276,
+ "len_ratio": 1.048,
  "usage": {
-  "steps": 5,
+  "steps": 6,
   "usage": {
-   "prompt_tokens": 6926,
-   "completion_tokens": 999
+   "prompt_tokens": 8513,
+   "completion_tokens": 702
   },
-  "total_tokens": 7925
+  "total_tokens": 9215
  },
- "oracle_queries": 6,
+ "oracle_queries": 2,
  "oracle_log": [
   {
    "n": 1,
-   "z": 0.0,
-   "len": 11
+   "z": 15.481671752379311,
+   "len": 2005
   },
   {
    "n": 2,
-   "z": 0.0,
-   "len": 11
-  },
-  {
-   "n": 3,
-   "z": 0.0,
-   "len": 11
-  },
-  {
-   "n": 4,
-   "z": 0.6058205813672533,
-   "len": 117
-  },
-  {
-   "n": 5,
-   "z": 1.6058329324238894,
-   "len": 804
-  },
-  {
-   "n": 6,
-   "z": 1.1786081014264347,
-   "len": 1489
+   "z": -1.4937442778831556,
+   "len": 758
   }
  ],
- "emb_sim": 0.19,
+ "emb_sim": 0.167,
  "qc_defeated": false
 }

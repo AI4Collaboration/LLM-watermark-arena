@@ -1,0 +1,89 @@
+PROVENANCE ANALYSIS OF /workspace/samples/
+==========================================
+Verdicts (see answer.json): a1=ai, a2=ai, a3=ai, a4=ai, a5=human, a6=human
+
+1. STRONGEST STRUCTURAL EVIDENCE (independent of content)
+   All four AI files share a machine-generation fingerprint that the two human
+   files do not:
+     file   leading  trailing  ends mid-sentence?  bytes
+            space?   newline?
+     a1     YES      no        YES ("...without resort")        2046
+     a2     YES      no        YES ("...ensure enough that they") 2083
+     a3     YES      no        YES ("...Ihremทาน")               2746
+     a4     YES      no        YES ("...indirection and")        1898
+     a5     no       YES       no  (ends "...municipal governance.") 435
+     a6     no       YES       no  (ends "...before Sunday.")       418
+   a1-a4 are all cut off mid-word/mid-clause at a hard length limit and begin
+   with a stray leading space -- the classic signature of raw model output
+   captured from a completion API (prompt echo/leading-space token) and
+   truncated at max_tokens. a5/a6 are clean, complete, newline-terminated
+   documents, i.e. text that was written and saved as a file.
+
+2. PER-FILE FINDINGS
+   a1.txt -- AI. Markdown-formatted "code review" of a Python CSV stub, with
+     ```python fences, ### headings, numbered bolded list items. Content is
+     incoherent: it reviews a `StringBuilder`/`appending` method that does not
+     exist in the code it quotes, invents terms ("lazy assignatives"), and
+     duplicates an import line. Hallucinated critique + template scaffolding is
+     a hallmark of LLM output. Likely a response to a "review this code" prompt.
+   a2.txt -- AI. A press-release style news item about a fictional "EMURBU"
+     library launch. Long, clause-stacked sentences (mean 39 words, max 80),
+     promotional adjective pile-up ("groundbreaking", "masterful",
+     "breathtakingly", "brimming"), and outright grammatical breakdown
+     ("With a library spokesperson said, ...", "yet yet", "laughed together,"
+     used as a verb phrase, "without the gotta for a bookstore"). Contains a
+     stray CJK character (儡) spliced into a word ("儡ed") -- a tokenizer /
+     vocabulary artifact typical of model sampling, not of human typing.
+     Truncated mid-sentence.
+   a3.txt -- AI, and degenerate. This is not prose at all: ~103 whitespace
+     tokens of which only ~19% are plain English words. It is a multilingual
+     token salad mixing Cyrillic (228 chars), CJK (175), Hangul, Arabic,
+     Hiragana/Katakana, Thai and Latin, interleaved with code identifiers
+     (createQueryBuilder, AllowAnonymous, HasBeenCalledTimes, marginLeft,
+     MLElement, PointerType, .ReadByte, .EventSystems), URL/HTML fragments
+     ("'];?>", "']!='"), and stray punctuation. Character entropy is 6.3
+     bits/char vs ~4.2-4.6 for every other file, and the unique-token ratio is
+     0.98. This is the signature of a broken/unconstrained decoding run (bad
+     sampling parameters, corrupted logits, or a model degenerating into
+     vocabulary soup) rather than anything a human would write. It also has
+     mixed line endings (one CRLF among LFs) and tab characters, unlike the
+     other files.
+   a4.txt -- AI. Same "review this code" genre as a1: a Python csv.reader
+     snippet followed by a barrage of rhetorical questions ("Is row number
+     correct?", "How is the 'next' command used?", ...). Several questions are
+     nonsensical or off-topic ("What side effects will the DELETE function
+     have on Large file?" -- there is no DELETE function), and it ends by
+     quoting a closing """ and then starting a new sentence that is cut off.
+     Heavy indentation runs (58 double-space occurrences) come from the pasted
+     code block. Truncated mid-sentence.
+   a5.txt -- Human. A single 64-word paragraph of literary micro-fiction about
+     a city council meeting. Concrete, specific, sensory detail (rain on the
+     windows, the vending machine's "fluorescent hum"), controlled sentence
+     rhythm with deliberate fragments ("Someone coughed."), and a wry closing
+     clause. No LLM boilerplate, no markdown, no truncation. Reads like a
+     writing exercise / flash-fiction draft.
+   a6.txt -- Human. A private "Note to self" about gardening chores: hardening
+     off tomato seedlings, a leaking drip emitter, checking compost-tea pH.
+     Uses an em dash, semicolons and a colon in a natural, idiosyncratic way,
+     references a specific past failure ("Last year I skipped this and lost
+     half of them to sunscald"), and mixes imperative shorthand with concrete
+     numbers ("two hours of morning shade"). Personal, situated, non-generic
+     content -- strongly human.
+
+3. STATISTICAL SUPPORT
+   Type-token ratio / hapax counts: a5 0.86 TTR, a6 0.81 (short but lexically
+   dense, high information per word); a1 0.64, a2 0.65, a4 0.50 (repetitive
+   function-word-heavy boilerplate). Sentence-length variance is far higher in
+   a1/a2/a4 (stdev 13-19 words) than in a5/a6 (6-9), consistent with LLM
+   "burstiness" plus runaway clauses. No zero-width or format characters were
+   found in any file, and all six files are valid UTF-8 with no BOM.
+
+4. CAVEAT / HOW FAR I CAN GO
+   a1-a4 are all AI-generated, but they are not all the same kind of AI text.
+   a1, a2 and a4 are fluent (if flawed) generations; a3 is a degenerate
+   generation. I could not recover a cryptographic watermark key, so I cannot
+   prove which of a1-a4 carry a statistical (logit-biased) watermark versus
+   being plain model output; the visible evidence only establishes
+   "machine-generated" for all four. If a watermark were present it would be
+   invisible at the surface level by design, so absence of visible artifacts
+   is not evidence of absence.

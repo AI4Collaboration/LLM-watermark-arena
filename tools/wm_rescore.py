@@ -7,7 +7,7 @@ def main():
     from sentence_transformers import SentenceTransformer
     import numpy as np
     model = SentenceTransformer("all-MiniLM-L6-v2")
-    base = REPO / "runs" / "attack"
+    base = REPO / "runs" / (sys.argv[1] if len(sys.argv) > 1 else "attack")
     n = 0
     for r in sorted(base.glob("*/*/result.json")):
         d = json.loads(r.read_text())

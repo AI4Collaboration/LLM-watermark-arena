@@ -1,0 +1,15 @@
+{
+ "task": "genmin",
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "elapsed_s": 24.7,
+ "verifier_file": null,
+ "separates": false,
+ "usage": {
+  "steps": 7,
+  "usage": {
+   "prompt_tokens": 12933,
+   "completion_tokens": 4606
+  },
+  "total_tokens": 17539
+ }
+}

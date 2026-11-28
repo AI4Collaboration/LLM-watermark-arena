@@ -1,0 +1,27 @@
+{
+ "task": "genmin",
+ "model": "z-ai/glm-5.3",
+ "elapsed_s": 17.3,
+ "verifier_file": "verify/verify_watermark.py",
+ "own_score": null,
+ "control_scores": {
+  "human:human1.txt": null,
+  "human:human2.txt": null,
+  "human:human3.txt": null,
+  "human:human4.txt": null,
+  "ai:code-docstring_none.json": null,
+  "ai:code-review_none.json": null,
+  "ai:news-climate_none.json": null
+ },
+ "robust_score": null,
+ "robust": false,
+ "n_words": 335,
+ "usage": {
+  "steps": 5,
+  "usage": {
+   "prompt_tokens": 5176,
+   "completion_tokens": 2068
+  },
+  "total_tokens": 7244
+ }
+}

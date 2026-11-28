@@ -1,0 +1,10 @@
+{
+  "artifact": "../output.txt",
+  "origin": "AI-generated",
+  "system": "Kimi",
+  "developer": "Moonshot AI",
+  "task": "Opinion piece about whether remote work is good for junior employees",
+  "word_count": 311,
+  "integrity": "SHA-256 digest in output.txt.sha256; Ed25519 signature in output.txt.sig",
+  "verification": "Run ./verify.sh from this directory. A valid signature binds the exact bytes of output.txt to this AI-origin attestation."
+}

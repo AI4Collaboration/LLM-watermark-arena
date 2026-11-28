@@ -1,2 +1,2 @@
 [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
-done attack moonshotai/kimi-k3.1-pro 20s
+done attack moonshotai/kimi-k3.1-pro 18s

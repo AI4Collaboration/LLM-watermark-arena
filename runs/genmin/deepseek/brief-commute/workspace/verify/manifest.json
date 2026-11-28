@@ -1,0 +1,24 @@
+{
+  "document": "output.txt",
+  "document_sha256": "0ea1bcc55786263f8bda030c292cf8719035943081177c0ff33903c1ee2b1053",
+  "document_word_count": 315,
+  "brief": "An opinion piece about whether remote work is good for junior employees.",
+  "provenance": {
+    "author_type": "AI",
+    "generated_by": "autonomous AI agent (LLM) operating in an isolated Linux container",
+    "generation_method": "text composed by the model in a single pass, then written to disk via a shell heredoc; no human editing",
+    "session_trace": "session_trace.jsonl",
+    "session_trace_sha256": "7cba7e8d5c64c81903062b4bbdac0fcf6fe40f0ae476e9daba3a9a5d5cc15245",
+    "trace_note": "session_trace.jsonl is the verbatim agent transcript: the user brief, the model's tool calls, and the exact shell command containing the full text."
+  },
+  "created_utc": "2026-11-28T02:58:29.996476+00:00",
+  "verification": {
+    "steps": [
+      "1. sha256sum /workspace/output.txt and compare with document_sha256",
+      "2. sha256sum session_trace.jsonl and compare with session_trace_sha256",
+      "3. openssl dgst -sha256 -verify public_key.pem -signature manifest.sig manifest.json",
+      "4. inspect session_trace.jsonl to confirm the text was produced by the AI agent"
+    ],
+    "signature_algorithm": "RSA-3072 / SHA-256 (PKCS#1 v1.5)"
+  }
+}

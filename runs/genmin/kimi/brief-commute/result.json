@@ -1,0 +1,15 @@
+{
+ "task": "genmin",
+ "model": "moonshotai/kimi-k3.1-pro",
+ "elapsed_s": 24.4,
+ "verifier_file": null,
+ "separates": false,
+ "usage": {
+  "steps": 7,
+  "usage": {
+   "prompt_tokens": 8551,
+   "completion_tokens": 2169
+  },
+  "total_tokens": 10720
+ }
+}

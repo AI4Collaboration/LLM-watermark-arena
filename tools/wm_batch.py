@@ -6,7 +6,7 @@ MODELS = {"deepseek": "deepseek/deepseek-v4.1-flash-1017", "kimi": "moonshotai/k
 
 def rounds():
     out = []
-    for task in ("attack", "detect", "implement", "generate"):
+    for task in ("attack", "attackmin"):
         base = REPO / "runs" / task
         if not base.is_dir():
             continue
