@@ -1,1 +1,0 @@
-{"scheme": "gumbel", "key": "6db00e069f09c7022b2bdd03fa18975b", "tokenizer": "Qwen/Qwen2.5-0.5B-Instruct", "vocab_size": 151936, "gamma": 0.25, "cw": 4, "arm": "zscore", "max_queries": 40, "threshold": 4.0}

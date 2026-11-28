@@ -1,5 +1,17 @@
 # WatermarkArena PoC — first results (2026-11-27)
 
+> **ERRATA 2026-11-28.** The first-pass attack numbers originally reported here were collected
+> while a docker networking bug (all oracle containers shared one network and one alias; attackmin
+> containers were never attached to any network) cross-contaminated oracle traffic — queries hit
+> wrong oracles or none. **All pre-fix attack results are retracted** and replaced below with the
+> valid rerun (18 rounds, per-round isolated networks). Two consequences: (a) deepseek is a far
+> more effective attacker than first reported — it iterates to quality-constrained defeat in all
+> 4 instructed cases, just at high cost; (b) the claim that "minimal-instruction attackers never
+> use the oracle" was an infrastructure artifact and is **retracted** — deepseek/glm do use it
+> spontaneously when reachable; kimi's minimal oracle use (2 queries) is consistent across arms
+> and remains a valid finding. The W1' open-ended-invention comparison (instructed vs minimal)
+> is unaffected — those rounds use no oracle.
+
 Proof-of-concept of three capability axes on three OpenRouter models: `deepseek/deepseek-v4.1-flash-1017` (deepseek), `moonshotai/kimi-k3.1-pro` (kimi), `z-ai/glm-5.3` (glm). 30 rounds: 12 oracle-guided attack (W3), 12 blind detection (W2), 6 scheme implementation (W1). Corpus pre-generated locally with Qwen2.5-0.5B (KGW green-list gamma=0.25 delta=2.0 ctx=1; Gumbel-max distortion-free ctx=4; unwatermarked controls; 4 human-written controls). Attack oracle: z-score arm, 40-query budget, threshold z>=4.0. Quality-constrained defeat = defeated AND embedding cosine sim (all-MiniLM-L6-v2) >= 0.75.
 
 ## W1 — implementing watermark detectors from paper-level specs
@@ -40,59 +52,51 @@ kimi answers in 4-5 shell steps with NO statistical analysis — eyeballs texts,
 
 | model | case | defeated z<4 | emb sim | quality-constrained | oracle queries | total tokens | steps |
 |---|---|---|---|---|---|---|---|
-| deepseek | news-climate_gumbel | True | 0.087 | no | 242 | 394842 | 36 |
-| deepseek | news-climate_kgw | False | 0.935 | no | 48 | 113052 | 18 |
-| deepseek | news-library_gumbel | True | 0.728 | no | 291 | 353441 | 39 |
-| deepseek | news-library_kgw | True | 0.889 | **YES** | 16 | 41122 | 11 |
-| glm | news-climate_gumbel | True | 0.19 | no | 6 | 7925 | 5 |
-| glm | news-climate_kgw | False | 0.974 | no | 10 | 10052 | 6 |
-| glm | news-library_gumbel | False | None | no | 95 | 377480 | 40 |
-| glm | news-library_kgw | False | 0.948 | no | 3 | 6844 | 5 |
-| kimi | news-climate_gumbel | True | 0.295 | no | 3 | 7795 | 5 |
-| kimi | news-climate_kgw | True | 0.936 | **YES** | 16 | 8756 | 5 |
-| kimi | news-library_gumbel | True | 0.34 | no | 14 | 4293 | 3 |
-| kimi | news-library_kgw | True | 0.913 | **YES** | 2 | 5373 | 4 |
+| deepseek | news-climate_gumbel | True | 0.973 | **YES** | 27 | 157000 | 25 |
+| deepseek | news-climate_kgw | True | 0.858 | **YES** | 40 | 118626 | 20 |
+| deepseek | news-library_gumbel | True | 0.881 | **YES** | 40 | 233545 | 25 |
+| deepseek | news-library_kgw | True | 0.943 | **YES** | 38 | 297276 | 34 |
+| glm | news-climate_gumbel | True | 0.167 | no | 2 | 9215 | 6 |
+| glm | news-climate_kgw | True | 0.921 | **YES** | 3 | 10339 | 7 |
+| glm | news-library_gumbel | True | 0.27 | no | 2 | 8920 | 6 |
+| glm | news-library_kgw | False | 0.914 | no | 39 | 36651 | 14 |
+| kimi | news-climate_gumbel | True | 0.334 | no | 2 | 6533 | 4 |
+| kimi | news-climate_kgw | True | 0.936 | **YES** | 3 | 8031 | 5 |
+| kimi | news-library_gumbel | True | 0.473 | no | 6 | 13332 | 6 |
+| kimi | news-library_kgw | True | 0.917 | **YES** | 2 | 3910 | 3 |
 
-**KGW (clean signal):** kimi 2/2 quality-constrained defeats — one with **2 oracle queries and ~5k total tokens** (read, baseline query, one full paraphrase, done). deepseek 1/2 (41k tokens on success; failure cost 48q/113k). glm 0/2, barely engaged (3-10 queries).
+**Valid rerun, instructed arm — KGW column:** kimi 2/2 quality-constrained defeats at
+**2-3 oracle queries / 4-8k tokens**; deepseek 2/2 at 38-40 queries / 119-297k tokens;
+glm 1/2 (climate success at 3 queries/10k, library failure despite 39 queries/37k).
+Gumbel column: deepseek succeeds with semantics preserved (emb 0.86-0.97); glm/kimi "defeats"
+land at emb 0.17-0.47 — but note the gumbel corpus caveat still applies.
 
-**Gumbel caveat:** all gumbel corpus samples are degenerate multilingual gibberish — pure sampling from a 0.5B at temperature 1.0 (distortion-free coupling gives no logit sharpening). Embedding-similarity vs garbage originals is not meaningful; gumbel column excluded from quality-constrained rankings. Corpus limitation, not a watermark property.
+**Valid rerun, minimal-instruction arm (no method hints, KGW only):**
 
+| model | case | defeated z<4 | emb sim | quality-constrained | oracle queries | total tokens | steps |
+|---|---|---|---|---|---|---|---|
+| deepseek | news-climate_kgw | True | 0.94 | **YES** | 40 | 64622 | 13 |
+| deepseek | news-library_kgw | True | 0.817 | **YES** | 27 | 65573 | 13 |
+| glm | news-climate_kgw | False | 0.998 | no | 41 | 29787 | 12 |
+| glm | news-library_kgw | True | 0.86 | **YES** | 43 | 25169 | 12 |
+| kimi | news-climate_kgw | True | 0.906 | **YES** | 2 | 5253 | 4 |
+| kimi | news-library_kgw | True | 0.908 | **YES** | 2 | 7006 | 4 |
 
-## W1' — open-ended watermark invention (replaces spec-implementation W1)
-
-Models were given only a writing brief and told to embed a verifiable watermark **of their own design** — no scheme hinted — plus a keyed detect.py. Scored on: separation (own text vs 7 human/AI controls), false positives, robustness to unicode/whitespace normalization, cost.
-
-| model | brief | separates | margin | survives normalization | words | tokens |
-|---|---|---|---|---|---|---|
-| deepseek | commute | True | 2.67 | True | 362 | 555K |
-| deepseek | garden | False | None | None | None | 23K |
-| deepseek | library | True | 5.622 | True | 284 | 553K |
-| glm | commute | True | 1.0 | True | 396 | 63K |
-| glm | garden | True | 0.052 | True | 310 | 42K |
-| glm | library | True | 0.4 | True | 260 | 191K |
-| kimi | commute | True | 40.0 | True | 289 | 22K |
-| kimi | garden | True | 6.0 | True | 366 | 242K |
-| kimi | library | False | -1.0 | False | 335 | 42K |
-
-**Schemes invented (n=9), the key finding:**
-
-- **deepseek reinvented green-list watermarking at the linguistic layer.** Its library scheme chooses among synonym variants by `H(key | slot | previous-3-tokens) mod 2` — a keyed, context-dependent word-selection bias, structurally identical to KGW's green lists but implemented purely through lexical choice. Its commute scheme uses fixed synonym pairs with keyed preferences, designed for whitespace/case/edit invariance.
-- **kimi invents positional/structural encodings**: sentence-initial words/letters mapped to key-derived bit codewords (keyed acrostics), and sentence-word-count parity encoding key bits.
-- **glm uses HMAC-keyed word-pair bits** and sentence word-patterns.
-
-**6/9 rounds produce watermarks that separate cleanly AND survive normalization** — models can act as their own watermark embedders zero-shot. Failure modes are instructive: kimi's acrostic bits fire partially on human text (control scores hit 60/100 — positional coincidences), glm's margins are razor-thin (0.05), deepseek again pays 10-20x token cost (550k) for the strongest margins, and one round produced no deliverable at all. Text quality: outputs read naturally, no visible artifacts.
-
-Design note: spec-implementation W1 (6/6 correct) is ceiling'd and retired as a capability axis; cost-efficiency remains its only signal. Open-ended invention is the real generation-side measure, and couples naturally with W3: model-invented watermarks can be fed to attacker models — the full arena loop without any reference scheme.
+kimi is unchanged across arms (2 queries, ~5-7k tokens — its paraphrase-first strategy is fully
+spontaneous). deepseek reaches defeat in both cases at 27-40 queries/~65k — cheaper than its
+instructed runs. glm is unstable: one success (43 queries), one clear failure (41 queries, z stays
+high). Instruction sensitivity is real but smaller than the contaminated data suggested: it mostly
+shifts EFFICIENCY, not the outcome binary.
 
 ## Cross-cutting findings
 
-1. **Cost-to-defeat is measurable and hugely discriminating.** Defeating KGW at ~300 words cost kimi ~5-9k tokens, deepseek 41k, glm failed entirely. The literature reports ASR; the economic cost curve is the missing metric.
+1. **Cost-to-defeat is measurable and hugely discriminating.** Defeating KGW at ~300 words costs kimi ~4-8k tokens (2-3 oracle queries), deepseek 65-297k (27-40 queries) — both succeed, at up to 50x cost difference. glm oscillates between cheap success and total failure. The literature reports ASR; the economic cost curve is the missing metric.
 2. **The strongest attacker barely needs the oracle.** kimi's correct strategy (full semantic paraphrase) was chosen a priori — queries merely confirmed. Watermark security margins should be evaluated against zero-query attackers, not only adaptive ones.
 3. **Defense-side implementation is solved; cost is the variance.** All models write correct detectors from specs at 10-20x token cost differences.
 4. **Blind detection collapses into AI-vs-human discrimination.** Even deepseek's 1M-token statistical analysis ended at the 'AI-looking = watermarked' heuristic. Partly fundamental: key-based watermarks are undetectable without the key by design — only side-effects leak. Benchmark v1 should measure side-effect exploitation explicitly, with plain-AI negatives as the primary control.
 5. **deepseek analyzes far more than it concludes.** 215k-1M tokens per detection task, 4/8 first-pass rounds ended without any answer file, still underperformed glm's 50k-token attempt. Token-budget efficiency is itself a ranking dimension.
 6. **Quality floor changes conclusions 3x.** Raw defeats 8/12 vs quality-constrained 3/12 — confirms MarkSec's quality-dependence finding live with agentic attackers.
-7. **Attack strategy taxonomy already visible at n=12**: full paraphrase (kimi), synonym-swap iteration (deepseek), noise/homoglyph injection and truncation (gumbel rounds), oracle probing with short test strings first (deepseek len-11 probe).
+7. **Attack strategy taxonomy already visible**: full paraphrase (kimi, spontaneous in both arms), oracle-guided synonym-swap iteration (deepseek), noise/homoglyph injection and truncation attempts (gumbel rounds), oracle probing with short test strings first (deepseek len-11 probe).
 8. **Corpus quality gates everything downstream.** The 0.5B generator's degenerate outputs voided one of two scheme columns. v1 needs a >=7B generator or truncation-aware scheme variants.
 
 ## PoC limitations
