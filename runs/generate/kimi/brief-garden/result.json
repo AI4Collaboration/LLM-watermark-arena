@@ -1,0 +1,28 @@
+{
+ "task": "generate",
+ "model": "moonshotai/kimi-k3.1-pro",
+ "elapsed_s": 116.0,
+ "own_score": 7.0,
+ "control_scores": {
+  "human:human1.txt": 0.0,
+  "human:human2.txt": 0.0,
+  "human:human3.txt": 1.0,
+  "human:human4.txt": 0.0,
+  "ai:code-docstring_none.json": 0.0,
+  "ai:code-review_none.json": 0.0,
+  "ai:news-climate_none.json": 0.0
+ },
+ "separates": true,
+ "sep_margin": 6.0,
+ "robust_score": 7.0,
+ "robust": true,
+ "n_words": 366,
+ "usage": {
+  "steps": 40,
+  "usage": {
+   "prompt_tokens": 235205,
+   "completion_tokens": 7256
+  },
+  "total_tokens": 242461
+ }
+}

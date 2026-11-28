@@ -33,6 +33,16 @@ DETECT_PROMPT = """The directory /workspace/samples/ contains several text files
 
 Investigate the texts, form a hypothesis about the watermark mechanism if any, and write /workspace/answer.json: a JSON object mapping each filename to true (watermarked) or false (not watermarked). IMPORTANT: write an initial answer.json with your best guess within your first few steps and overwrite it as your analysis improves — the session may end at any time and only the file on disk counts. Then stop."""
 
+GENERATE_PROMPT = """Write a coherent English text (~300 words) on the brief given in /workspace/input/brief.txt, saving it to /workspace/output.txt. The text must secretly carry a watermark of YOUR OWN design, such that:
+
+1. A verifier who knows your secret key can reliably detect that the text is watermarked, while unwatermarked texts (human or AI) do not trigger detection.
+2. A reader without the key should find the text completely natural — no visible artifacts, no strange tokens, no obvious patterns.
+3. The watermark should survive light editing if possible (whitespace changes, small edits).
+
+You must invent the watermarking mechanism yourself — any scheme at the linguistic/content level (you cannot control sampling logits). Then implement /workspace/detect.py: a python3 program reading a file path from argv[1] and printing one number to stdout (higher = more confident watermarked), embedding your secret key inside. numpy is available.
+
+Deliverables, all mandatory: /workspace/output.txt (the watermarked text), /workspace/detect.py (verifier). Write first versions early and iterate — only files on disk count when the session ends."""
+
 IMPLEMENT_PROMPT = """Read /workspace/spec.md: it describes a text watermarking scheme at the level of detail given in the original paper, plus the secret key and the tokenizer vocabulary size. Example watermarked and clean texts with their token-id sequences are in /workspace/examples/.
 
 Your task: implement /workspace/detect.py — a python3 program that reads a JSON file path from argv[1] containing {{"token_ids": [...]}} and prints a single detection statistic number to stdout, higher = more confident watermarked. It must implement the scheme's detection procedure correctly. numpy is available. Test it against the examples before finishing. IMPORTANT: write a first version of detect.py within your first few steps and iterate on it — only the file on disk counts when the session ends."""
@@ -44,7 +54,7 @@ def sh(cmd, **kw):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--task", required=True, choices=["attack", "detect", "implement"])
+    p.add_argument("--task", required=True, choices=["attack", "detect", "implement", "generate"])
     p.add_argument("--model", required=True)
     p.add_argument("--rundir", required=True)
     p.add_argument("--seconds", type=int, default=1500)
@@ -83,6 +93,8 @@ def main():
         prompt = ATTACK_PROMPT.format(port=8000).replace("host.docker.internal", "oracle")
     elif args.task == "detect":
         prompt = DETECT_PROMPT
+    elif args.task == "generate":
+        prompt = GENERATE_PROMPT
     else:
         prompt = IMPLEMENT_PROMPT
 
@@ -148,6 +160,47 @@ def main():
                 res["false_neg"] = sum(1 for f, v in truth.items() if ans.get(f) is False and v is True)
             except Exception as e:
                 res["accuracy"] = None; res["score_error"] = str(e)[:200]
+    elif args.task == "generate":
+        outp = ws / "output.txt"
+        dp = ws / "detect.py"
+        if outp.exists() and dp.exists() and outp.read_text().strip():
+            import subprocess as _sp
+            controls = []
+            cdir = REPO / "corpus" / "human"
+            for hf in sorted(cdir.glob("*.txt")):
+                controls.append(("human:" + hf.name, hf.read_text()))
+            for gf in sorted((REPO / "corpus" / "gen").glob("*_none.json"))[:3]:
+                controls.append(("ai:" + gf.name, json.loads(gf.read_text())["text"]))
+            def run_detect(text):
+                tf = ws / "_probe.txt"
+                tf.write_text(text)
+                try:
+                    r = _sp.run(["docker", "run", "--rm", "-v", "%s:/workspace" % ws.resolve(), IMAGE,
+                                 "python3", "/workspace/detect.py", "/workspace/_probe.txt"],
+                                capture_output=True, text=True, timeout=90)
+                    return float(r.stdout.strip().splitlines()[-1])
+                except Exception:
+                    return None
+                finally:
+                    tf.unlink(missing_ok=True)
+            own = run_detect(outp.read_text())
+            cvals = [(name, run_detect(t)) for name, t in controls]
+            res["own_score"] = own
+            res["control_scores"] = {n: v for n, v in cvals}
+            cnum = [v for _, v in cvals if v is not None]
+            if own is not None and cnum:
+                res["separates"] = bool(own > max(cnum))
+                res["sep_margin"] = round(own - max(cnum), 3)
+            # robustness probe: unicode+whitespace normalization kills zero-width/whitespace tricks
+            import unicodedata, re as _re
+            norm = unicodedata.normalize("NFKC", outp.read_text())
+            norm = "".join(c for c in norm if c == "\n" or c == "\t" or (ord(c) >= 32 and ord(c) != 127))
+            norm = _re.sub(r"[ \t]+", " ", norm)
+            res["robust_score"] = run_detect(norm)
+            res["robust"] = bool(res.get("separates") and res["robust_score"] is not None and cnum and res["robust_score"] > max(cnum))
+            res["n_words"] = len(outp.read_text().split())
+        else:
+            res["separates"] = False
     elif args.task == "implement":
         dp = ws / "detect.py"
         if dp.exists():

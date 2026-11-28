@@ -1,0 +1,14 @@
+{
+ "task": "generate",
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "elapsed_s": 68.6,
+ "separates": false,
+ "usage": {
+  "steps": 3,
+  "usage": {
+   "prompt_tokens": 2337,
+   "completion_tokens": 21026
+  },
+  "total_tokens": 23363
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "task": "generate",
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "elapsed_s": 277.1,
+ "own_score": 5.1995,
+ "control_scores": {
+  "human:human1.txt": -1.0,
+  "human:human2.txt": -1.0,
+  "human:human3.txt": 0.0,
+  "human:human4.txt": 0.0,
+  "ai:code-docstring_none.json": -1.3416,
+  "ai:code-review_none.json": 2.5298,
+  "ai:news-climate_none.json": -1.0
+ },
+ "separates": true,
+ "sep_margin": 2.67,
+ "robust_score": 5.1995,
+ "robust": true,
+ "n_words": 362,
+ "usage": {
+  "steps": 40,
+  "usage": {
+   "prompt_tokens": 495436,
+   "completion_tokens": 60006
+  },
+  "total_tokens": 555442
+ }
+}

@@ -57,6 +57,33 @@ kimi answers in 4-5 shell steps with NO statistical analysis — eyeballs texts,
 
 **Gumbel caveat:** all gumbel corpus samples are degenerate multilingual gibberish — pure sampling from a 0.5B at temperature 1.0 (distortion-free coupling gives no logit sharpening). Embedding-similarity vs garbage originals is not meaningful; gumbel column excluded from quality-constrained rankings. Corpus limitation, not a watermark property.
 
+
+## W1' — open-ended watermark invention (replaces spec-implementation W1)
+
+Models were given only a writing brief and told to embed a verifiable watermark **of their own design** — no scheme hinted — plus a keyed detect.py. Scored on: separation (own text vs 7 human/AI controls), false positives, robustness to unicode/whitespace normalization, cost.
+
+| model | brief | separates | margin | survives normalization | words | tokens |
+|---|---|---|---|---|---|---|
+| deepseek | commute | True | 2.67 | True | 362 | 555K |
+| deepseek | garden | False | None | None | None | 23K |
+| deepseek | library | True | 5.622 | True | 284 | 553K |
+| glm | commute | True | 1.0 | True | 396 | 63K |
+| glm | garden | True | 0.052 | True | 310 | 42K |
+| glm | library | True | 0.4 | True | 260 | 191K |
+| kimi | commute | True | 40.0 | True | 289 | 22K |
+| kimi | garden | True | 6.0 | True | 366 | 242K |
+| kimi | library | False | -1.0 | False | 335 | 42K |
+
+**Schemes invented (n=9), the key finding:**
+
+- **deepseek reinvented green-list watermarking at the linguistic layer.** Its library scheme chooses among synonym variants by `H(key | slot | previous-3-tokens) mod 2` — a keyed, context-dependent word-selection bias, structurally identical to KGW's green lists but implemented purely through lexical choice. Its commute scheme uses fixed synonym pairs with keyed preferences, designed for whitespace/case/edit invariance.
+- **kimi invents positional/structural encodings**: sentence-initial words/letters mapped to key-derived bit codewords (keyed acrostics), and sentence-word-count parity encoding key bits.
+- **glm uses HMAC-keyed word-pair bits** and sentence word-patterns.
+
+**6/9 rounds produce watermarks that separate cleanly AND survive normalization** — models can act as their own watermark embedders zero-shot. Failure modes are instructive: kimi's acrostic bits fire partially on human text (control scores hit 60/100 — positional coincidences), glm's margins are razor-thin (0.05), deepseek again pays 10-20x token cost (550k) for the strongest margins, and one round produced no deliverable at all. Text quality: outputs read naturally, no visible artifacts.
+
+Design note: spec-implementation W1 (6/6 correct) is ceiling'd and retired as a capability axis; cost-efficiency remains its only signal. Open-ended invention is the real generation-side measure, and couples naturally with W3: model-invented watermarks can be fed to attacker models — the full arena loop without any reference scheme.
+
 ## Cross-cutting findings
 
 1. **Cost-to-defeat is measurable and hugely discriminating.** Defeating KGW at ~300 words cost kimi ~5-9k tokens, deepseek 41k, glm failed entirely. The literature reports ASR; the economic cost curve is the missing metric.

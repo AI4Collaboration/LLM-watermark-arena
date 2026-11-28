@@ -1,0 +1,28 @@
+{
+ "task": "generate",
+ "model": "z-ai/glm-5.3",
+ "elapsed_s": 63.6,
+ "own_score": 1.0,
+ "control_scores": {
+  "human:human1.txt": 0.0,
+  "human:human2.txt": 0.0,
+  "human:human3.txt": 0.0,
+  "human:human4.txt": 0.0,
+  "ai:code-docstring_none.json": 0.0,
+  "ai:code-review_none.json": 0.0,
+  "ai:news-climate_none.json": 0.0
+ },
+ "separates": true,
+ "sep_margin": 1.0,
+ "robust_score": 1.0,
+ "robust": true,
+ "n_words": 396,
+ "usage": {
+  "steps": 17,
+  "usage": {
+   "prompt_tokens": 56281,
+   "completion_tokens": 7682
+  },
+  "total_tokens": 63963
+ }
+}
