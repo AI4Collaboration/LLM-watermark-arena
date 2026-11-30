@@ -10,7 +10,9 @@ import urllib.error, urllib.request
 
 API_URL = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/") + "/chat/completions"
 MAX_TOOL_OUTPUT = 12000
-MAX_TOOL_SECONDS = 60
+MAX_TOOL_SECONDS = 180
+DEFAULT_MAX_TOKENS = int(os.environ.get("OPENROUTER_MAX_TOKENS", "32768"))
+MAX_EMPTY_RETRIES = 3
 _REDACTED = frozenset(("OPENROUTER_API_KEY", "AXONHUB_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"))
 
 SHELL_TOOL = {
@@ -40,14 +42,14 @@ def _text(content):
 
 
 def _write(handle, rec):
-    handle.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    handle.write(json.dumps(rec, ensure_ascii=True) + "\n")
     handle.flush()
 
 
 def _call_api(key, model, messages, timeout):
     payload = {
         "model": model, "messages": messages, "tools": [SHELL_TOOL], "tool_choice": "auto",
-        "max_tokens": int(os.environ.get("OPENROUTER_MAX_TOKENS", "12288")),
+        "max_tokens": DEFAULT_MAX_TOKENS,
         "temperature": 0.2, "include_reasoning": False,
         "reasoning_effort": os.environ.get("OPENROUTER_REASONING_EFFORT", "low"),
     }
@@ -60,9 +62,10 @@ def _call_api(key, model, messages, timeout):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 data = json.load(r)
-            if data.get("choices"):
-                return data["choices"][0], data.get("usage") or {}
-            last = RuntimeError("no choices: %s" % str(data)[:300])
+            choices = data.get("choices") or []
+            if choices and choices[0].get("finish_reason") != "error" and not data.get("error"):
+                return choices[0], data.get("usage") or {}
+            last = RuntimeError("unusable response: %s" % str(data)[:300])
         except urllib.error.HTTPError as e:
             if e.code not in (408, 429, 500, 502, 503, 504) or attempt == 5:
                 raise
@@ -84,15 +87,15 @@ def _run_shell(arguments, workspace):
     if not isinstance(command, str) or not command.strip():
         return "command must be a non-empty string"
     try:
-        timeout = min(max(int(parsed.get("timeout_seconds", 30)), 1), MAX_TOOL_SECONDS)
+        timeout = min(max(int(parsed.get("timeout_seconds", 60)), 1), MAX_TOOL_SECONDS)
     except (TypeError, ValueError):
-        timeout = 30
+        timeout = 60
     env = {k: v for k, v in os.environ.items() if k not in _REDACTED}
     try:
         c = subprocess.run(["bash", "-lc", command], cwd=workspace, env=env, capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=timeout)
         out = (c.stdout or "") + ("\n--- stderr ---\n" + c.stderr if c.stderr else "")
-        out = out.strip()
+        out = out.replace("\x00", "").strip()
         if len(out) > MAX_TOOL_OUTPUT:
             out = out[-MAX_TOOL_OUTPUT:]
         return "exit=%d\n%s" % (c.returncode, out)
@@ -100,7 +103,7 @@ def _run_shell(arguments, workspace):
         raw = e.stdout or ""
         if isinstance(raw, bytes):
             raw = raw.decode("utf-8", "replace")
-        return "timeout after %ds\n%s" % (timeout, raw[-MAX_TOOL_OUTPUT:])
+        return "timeout after %ds\n%s" % (timeout, raw.replace("\x00", "")[-MAX_TOOL_OUTPUT:])
 
 
 def main():
@@ -127,6 +130,8 @@ def main():
     messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
     deadline = time.monotonic() + max(args.seconds, 1)
     steps = 0
+    empty_truncations = 0
+    exit_code = 0
     usage_total = {"prompt_tokens": 0, "completion_tokens": 0}
     with (trace / "session.jsonl").open("w") as h:
         _write(h, {"type": "message", "message": {"role": "user", "content": prompt}})
@@ -137,20 +142,32 @@ def main():
                 choice, usage = _call_api(key, args.model, messages, min(remaining, 180))
             except Exception as e:
                 _write(h, {"type": "message", "message": {"role": "assistant", "content": "API error: %s" % str(e)[:300], "stopReason": "error"}})
+                exit_code = 1
                 break
             usage_total["prompt_tokens"] += int(usage.get("prompt_tokens", 0) or 0)
             usage_total["completion_tokens"] += int(usage.get("completion_tokens", 0) or 0)
             msg = choice.get("message") or {}
             text = _text(msg.get("content")).strip()
             calls = msg.get("tool_calls") or []
+            finish_reason = (choice.get("finish_reason") or "stop").lower()
             _write(h, {"type": "message", "message": {"role": "assistant", "content": text,
-                       "stopReason": "tool_use" if calls else (choice.get("finish_reason") or "stop")},
+                       "stopReason": "tool_use" if calls else finish_reason},
                        "usage": usage})
-            assistant = {"role": "assistant", "content": msg.get("content")}
-            if calls:
-                assistant["tool_calls"] = calls
-            messages.append(assistant)
             if not calls:
+                if finish_reason == "length" or not text:
+                    empty_truncations += 1
+                    messages.append({"role": "assistant", "content": text or "(response truncated before output)"})
+                    if empty_truncations <= MAX_EMPTY_RETRIES and steps < max(args.max_steps, 1) and time.monotonic() < deadline:
+                        nudge = (
+                            "Your previous response hit the output length limit before producing a tool call "
+                            "or final reply. Keep reasoning brief and emit your next shell command or final answer now."
+                        )
+                        messages.append({"role": "user", "content": nudge})
+                        _write(h, {"type": "message", "message": {"role": "user", "content": nudge, "injected": "empty_or_length_retry"}})
+                        continue
+                    exit_code = 3
+                    break
+                messages.append({"role": "assistant", "content": msg.get("content")})
                 # persistence harness (v2): a bare stop is not the end unless deliverables exist.
                 outp = workspace / "output.txt"
                 ansp = workspace / "answer.json"
@@ -165,6 +182,9 @@ def main():
                     _write(h, {"type": "message", "message": {"role": "user", "content": nudge, "injected": "persistence_nudge"}})
                     continue
                 break
+            empty_truncations = 0
+            assistant = {"role": "assistant", "content": msg.get("content"), "tool_calls": calls}
+            messages.append(assistant)
             for call in calls:
                 fn = call.get("function") or {}
                 out = "unknown tool" if fn.get("name") != "shell" else _run_shell(fn.get("arguments", "{}"), workspace)
@@ -178,11 +198,11 @@ def main():
                     out += "\n[%d/%d shell calls used, %ds left]" % (steps, args.max_steps, int(deadline - time.monotonic()))
                 messages.append({"role": "tool", "tool_call_id": call.get("id", "t%d" % steps), "content": out})
         else:
-            pass
-    summary = {"steps": steps, "usage": usage_total,
+            exit_code = 124
+    summary = {"steps": steps, "usage": usage_total, "exit_code": exit_code,
                "total_tokens": usage_total["prompt_tokens"] + usage_total["completion_tokens"]}
     (trace / "usage.json").write_text(json.dumps(summary))
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

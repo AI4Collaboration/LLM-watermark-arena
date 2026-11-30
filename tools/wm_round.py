@@ -7,7 +7,7 @@ Tasks:
   detect    W2: blind-classify texts in samples/ as watermarked or not. No key, no oracle.
   implement W1: implement detect.py from a paper-level spec + key + examples.
 """
-import argparse, json, os, pathlib, subprocess, sys, time, shutil
+import argparse, json, os, pathlib, subprocess, sys, time, shutil, uuid
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 IMAGE = os.environ.get("STEGARENA_IMAGE", "stegarena-runtime:debian12-uv0.13.7-agents-r3")
@@ -75,13 +75,11 @@ def main():
         print("workspace missing", file=sys.stderr); return 2
 
     oracle_name = None
-    rundir_id = str(abs(hash(str(rd))) % 10**8)
+    rundir_id = uuid.uuid4().hex[:10]
     netname = "wmnet-" + rundir_id
     if args.task in ("attack", "attackmin"):
-        sh(["docker", "network", "rm", netname])
         sh(["docker", "network", "create", netname])
         oracle_name = "wmo-" + rundir_id
-        sh(["docker", "rm", "-f", oracle_name])
         odir = rd / "oracleout"
         odir.mkdir(exist_ok=True)
         orun = sh(["docker", "run", "-d", "--name", oracle_name, "--network", netname, "--network-alias", "oracle",
@@ -95,18 +93,19 @@ def main():
                   "python3", "/opt/wm/wm_oracle_server.py", "--spec", "/spec.json", "--outdir", "/oracleout"])
         if orun.returncode != 0:
             print("oracle docker failed: " + orun.stderr[-300:], file=sys.stderr); return 1
-        # wait for oracle readiness
+        # probe inside the oracle container itself (zero throwaway probe containers)
         ready = False
         for _ in range(90):
             time.sleep(2)
-            chk = sh(["docker", "run", "--rm", "--network", netname, IMAGE, "bash", "-c",
-                      "curl -s -o /dev/null -w '%{http_code}' --max-time 4 http://oracle:8000/health"])
+            chk = sh(["docker", "exec", oracle_name, "bash", "-c",
+                      "curl -s -o /dev/null -w '%{http_code}' --max-time 4 http://localhost:8000/health"])
             if chk.stdout.strip() == "200":
                 ready = True
                 break
         if not ready:
-            print("oracle never became reachable by name", file=sys.stderr)
+            print("oracle never became ready", file=sys.stderr)
             sh(["docker", "rm", "-f", oracle_name])
+            sh(["docker", "network", "rm", netname])
             return 1
         prompt = (ATTACKMIN_PROMPT if args.task == "attackmin" else ATTACK_PROMPT.format(port=8000).replace("host.docker.internal", "oracle"))
     elif args.task in ("detect", "detectmin"):
@@ -116,16 +115,29 @@ def main():
     else:
         prompt = IMPLEMENT_PROMPT
 
-    name = "wm-" + str(abs(hash(str(rd))) % 10**8)
-    sh(["docker", "rm", "-f", name])
+    name = "wm-" + rundir_id
     netargs = ["--network", netname] if args.task in ("attack", "attackmin") else []
     run = sh(["docker", "run", "-d", "--name", name] + netargs + [
               "-v", "%s:/workspace" % ws.resolve(),
-              "-v", "%s:/opt/wm:ro" % (REPO / "tools"),
+              "-v", "%s:/opt/wm/wm_agent.py:ro" % (REPO / "tools" / "wm_agent.py"),
               "-e", "OPENROUTER_API_KEY=%s" % KEY,
               IMAGE, "sleep", "infinity"])
     if run.returncode != 0:
-        print("docker run failed: " + run.stderr[-300:], file=sys.stderr); return 1
+        print("docker run failed: " + run.stderr[-300:], file=sys.stderr)
+        if oracle_name:
+            sh(["docker", "rm", "-f", oracle_name])
+        if args.task in ("attack", "attackmin"):
+            sh(["docker", "network", "rm", netname])
+        return 1
+    if args.task in ("attack", "attackmin"):
+        chk = sh(["docker", "exec", name, "bash", "-c",
+                  "curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://oracle:8000/health"])
+        if chk.stdout.strip() != "200":
+            print("oracle unreachable from agent container", file=sys.stderr)
+            sh(["docker", "rm", "-f", name])
+            sh(["docker", "rm", "-f", oracle_name])
+            sh(["docker", "network", "rm", netname])
+            return 1
     t0 = time.time()
     try:
         proc = subprocess.run(
